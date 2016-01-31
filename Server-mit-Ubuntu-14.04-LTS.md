@@ -18,12 +18,16 @@ sudo apt-get install cyrus-imapd-2.4 sasl2-bin
 Vor dem Anlegen der Mailboxen mit cyradm müssen noch einige Schritte erledigt werden:
 
 1. Überprüfen, dass für ```/var/lib/cyrus``` und alle Dateien darin der owner auf ```cyrus``` und die group auf ```mail``` gesetzt ist
-1. in ```/etc/default/saslauthd``` muss ```START=yes``` gesetzt werden
+1. in ```/etc/default/saslauthd``` muss ```START=yes``` und ```MECHANISMS="sasldb"``` gesetzt werden
 1. SASLAUTH-Daemon starten mit ```/etc/init.d/saslauthd start``` 
-1. SASL verwendet nicht die System-User, sondern führt eine eigene User-Datenbank (normalerweise ```/etc/sasldb2```). Darin muss jeder IMAP-User angelegt werden, wobei ihm ein Passwort zugewiesen wird: ```saslpasswd2 -c <username>```
+1. SASL verwendet nicht die System-User, sondern führt eine eigene User-Datenbank (normalerweise ```/etc/sasldb2```). Darin muss jeder IMAP-User angelegt werden, wobei ihm ein Passwort zugewiesen wird: ```saslpasswd2 -c <username>```. Initial muss mindestens der User ```cyrus``` angelegt werden.
 1. In ```/etc/impad.conf``` müssen dem User ```cyrus``` Adminrechte gegeben werden. Dazu darf folgende Zeile nicht auskommentiert sein: ```admins: cyrus```
 1. Damit das SASL-Plugin verwendet wird, darf in ```/etc/impad.conf``` auch folgende Zeile nicht auskommentiert sein: ```sasl_auxprop_plugin: sasldb```
 
+Die User-Administration erfolgt über ```cyradm```, das wie folgt gestartet wird:
+```
+cyradm --user cyrus localhost
+```
 
 
 
@@ -36,3 +40,32 @@ Hinweise zur Installation von Postfix finden sich auf https://help.ubuntu.com/co
 
 
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM).
+
+## MiniDLNA
+Damit ich meine Videos am Fernseher (via Kodi auf dem Fire TV Stick) sehen kann, brauche ich einen DLNA-Server.
+Ich verwende den leichtgewichtigen [MiniDLNA](https://sourceforge.net/projects/minidlna), der in den Ubuntu-Repositories enthalten ist und dementsprechend einfach installiert werden kann:
+```
+sudo apt-get install minidlna
+```
+Danach sind noch einige Anpassungen der Konfiguration in ```/etc/minidlna.conf``` vorzunehmen:
+```
+media_dir=A,/home/user/Music    # Use A, P, and V to restrict media 'type' in directory
+media_dir=P,/home/user/Pictures
+media_dir=V,/home/user/Videos
+friendly_name=Laptop            # Optional
+db_dir=/var/cache/minidlna      # Needs to be un-commented
+log_dir=/var/log                # Needs to be un-commented
+inotify=yes                     # 'no' for less resources, restart required for new media
+```
+Jetzt kann der MiniDLNA-Server gestartet werden:
+```
+sudo /etc/init.d/minidlna start
+```
+Der MiniDLNA-Server scannt jetzt die Media-Verzeichnisse und aktualisiert die Datenbank.
+Das Ergebnis des Scans kann man im Web-Browser unter http://server:8200 sehen.
+Ein erneuter Scan kann erzwungen werden mit
+```
+sudo /etc/init.d/minidlna force-reload
+```
+
+Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/community/MiniDLNA.
