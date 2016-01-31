@@ -21,13 +21,30 @@ Vor dem Anlegen der Mailboxen mit cyradm müssen noch einige Schritte erledigt w
 1. in ```/etc/default/saslauthd``` muss ```START=yes``` und ```MECHANISMS="sasldb"``` gesetzt werden
 1. SASLAUTH-Daemon starten mit ```/etc/init.d/saslauthd start``` 
 1. SASL verwendet nicht die System-User, sondern führt eine eigene User-Datenbank (normalerweise ```/etc/sasldb2```). Darin muss jeder IMAP-User angelegt werden, wobei ihm ein Passwort zugewiesen wird: ```saslpasswd2 -c <username>```. Initial muss mindestens der User ```cyrus``` angelegt werden.
-1. In ```/etc/impad.conf``` müssen dem User ```cyrus``` Adminrechte gegeben werden. Dazu darf folgende Zeile nicht auskommentiert sein: ```admins: cyrus```
-1. Damit das SASL-Plugin verwendet wird, darf in ```/etc/impad.conf``` auch folgende Zeile nicht auskommentiert sein: ```sasl_auxprop_plugin: sasldb```
+1. in ```/etc/impad.conf``` müssen folgende Anpassungen vorgenommen werden:
+  1. Zeile ```admins: cyrus``` darf nicht auskommentiert sein, damit der User ```cyrus``` Adminrechte erhält 
+  1. Zeile ```sasl_auxprop_plugin: sasldb```darf nicht auskommentiert sein, damit das SASL-Plugin verwendet wird
+  1. den Pfad zum privaten Schlüssel setzen: ```tls_cert_file: /etc/ssl/certs/mueller-family.pem```
+  1. den Pfad zum Zertifikat setzen: ```tls_key_file: /etc/ssl/private/mueller-family.key```
+1. in ```/etc/cyrus.conf``` sollten in der Sektion ```SERVICES``` nur folgende Services aktiviert sein (alle anderen auskommentieren):
+  1. imaps (für IMAP über SSL)
+  1. lmtpunix
+  1. notify
+1. Nach einem Neustart mit ```sudo /etc/init.d/cyrus-imapd start``` wartet der IMAP server an Port 993 auf SSL-gesicherte Verbindungsanfragen (anstatt an 143 auf ungesicherte). Siehe auch ￼http://www.denkweite.de/2008-03-04/cyrus-imap-mit-ssl-ausstatten .
 
 Die User-Administration erfolgt über ```cyradm```, das wie folgt gestartet wird:
 ```
 cyradm --user cyrus localhost
 ```
+Jetzt kann man für jeden Mail-User dessen Mailbox anlegen mit:
+```
+localhost>cm user.<username>
+```
+Für die verschlüsselte Übertragung muss der User ```cyrus``` in die Gruppe ```ssl-cert``` aufgenommen werden, damit er den privaten Schlüssel lesen kann:
+```
+sudo usermod -a -G ssl-cert cyrus
+```
+
 
 
 
