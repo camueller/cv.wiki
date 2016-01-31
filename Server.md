@@ -19,8 +19,8 @@ Nach drei Jahren Dauerbetrieb habe ich im Dezember 2008 die beiden Festplatten e
 Im Mai 2012 habe ich ein Multifunktionsgerät (Faxgerät/Kopierer/Drucker/Scanner) (HP Color LaserJet Pro CM1415fn wegen exzellenter Linux-Treiber) angeschafft, sodaß das Fax-Modem im Server obsolet und ausgebaut wurde.
 
 ## Installation
-
-- Ubuntu 12.04 LTS (ab 12/2013)
-- Ubuntu 8.04 LTS (ab 12/2008)
-- SuSE 10.0 (von 11/2005 bis 12/2008)
+- [Ubuntu 14.04 LTS (ab 02/2016)](Server-mit-Ubuntu-14.04-LTS)
+- Ubuntu 12.04 LTS (12/2013 bis 02/2016)
+- Ubuntu 8.04 LTS (12/2008 bis 12/2013)
+- SuSE 10.0 (11/2005 bis 12/2008)
 - SuSE 9.1 (11/2001 bis 11/2005)
