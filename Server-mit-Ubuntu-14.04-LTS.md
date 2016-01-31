@@ -17,14 +17,13 @@ Jetzt kann man syslog-ng installieren:
 ```
 sudo apt-get install syslog-ng-core syslog-ng
 ```
-In der Version 3.4 und 3.5 (ist bei Ubuntu 14.04 dabei) gibt es leider ein [Problem beim Auswerten von verschachteln Filtern](https://getsatisfaction.com/balabit/topics/syslog_ng_not_properly_evaluating_nested_filters), das für die Separation der Cyrus-Logeinträge hilfreich wäre. Deshalb musste ich dies etwas umständlicher lösen, als es mit den verschachtelten Filtern möglich gewesen wäre.
-Dazu habe ich in ```/etc/syslog-ng.conf``` folgende Anpassungen gemacht:
-- Destination hinzugefügt: ```destination d_cyrus { file("/var/log/cyrus.log"); };```
-- Filter angepasst: ```filter f_messages { level(info,notice,warn) 
-                    and not program('imap') and not program('master') and not program('ctl_cyrusdb') and not program('cyr_expire') and not program('lmtpunix')
-                    and not facility(auth,authpriv,cron,daemon,mail,news); };```
-- Filter hinzugefügt: ```filter f_cyrus { program('imap') or program('master') or program('ctl_cyrusdb') or program('cyr_expire') or program('lmtpunix') };```
+In ```/etc/syslog-ng.conf``` habe ich folgende Anpassungen gemacht:
+- Filter hinzugefügt: ```filter f_cyrus { program("(imap.*|ctl_cyrusdb|master|lmtp|cyr_*|tls_prune)"); };```
+- Filter hinzugefügt: ```filter f_not_cyrus { not filter(f_cyrus); };```
+- Filter hinzugefügt: ```filter f_lmtp { program("lmtp"); };```
+- Log angepasst: ```log { source(s_src); filter(f_not_cyrus); filter(f_syslog3); destination(d_syslog); };```
 - Log hinzugefügt: ```log { source(s_src); filter(f_cyrus); destination(d_cyrus); };```
+- Log angepasst: ```log { source(s_src); filter(f_not_cyrus); filter(f_messages); destination(d_messages); };```
 
 Danach mit ```kill -s HUP <PID des syslog-ng-Prozesses>``` das erneute Lesen der Logging-Konfiguration erzwungen und schon landen die Cyrus-Logeinträge in den richtigen Dateien.
 
