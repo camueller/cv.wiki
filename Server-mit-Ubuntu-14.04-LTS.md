@@ -1,5 +1,33 @@
 In knapp 3 Monaten erscheint zwar bereits die nächste LTS-Version, aber die neue Server-Hardware ist einsatzbereit und so installiere ich als zunächst Ubuntu 14.04 LTS. Der alte Server hat bis vor einem Monat auch Infrastrukturdienste (PPPoE, DNS, DHCP) erbracht, die jetzt durch den Wechsel des Internet-Providers von der Fritzbox übernommen werden. Der neue Server ist also primär ein NAS mit Media-, Web- und Email-Diensten.
 
+## syslog-ng
+Ubuntu bringt standardmässig ```rsyslog``` als Syslog-Dienst mit. Die Logik in der Konfigurationsdatei erschliesst sich mir beim besten Willen nicht. Das könnte mir eigentlich egal sein, wenn an der Konfiguration nichts geändert werden müsste. Allerdings werden alle Log-Einträge von Cyrus-IMAP nach ```/var/log/messages``` geschrieben, sodass dort wichtige Log-Einträge untergehen.
+
+Also zurück zum guten alten [syslog-ng](https://wiki.ubuntuusers.de/syslog-ng/). Leider lies sich ```rsyslog``` nicht deinstallieren, weil das Paket ```ubuntu-minimal``` davon abhängt. Dabei handelt es sich jedoch um ein Meta-Paket mit etwas Dokumentation. Wenn man es nicht entfernt, und das Deinstallieren von ```rsyslog``` erzwingt, bekommt man bei jedem Auf von ```apt``` Warnungen über nicht erfüllte Abhängigkeiten.
+
+Deshalb habe ich zunächst das Paket ```ubuntu-minimal``` entfernt:
+```
+sudo dpkg -r ubuntu-minimal
+```
+Danach konnte rsyslog entfernt werden:
+```
+sudo dpkg --purge --force-all rsyslog
+```
+Jetzt kann man syslog-ng installieren:
+```
+sudo apt-get install syslog-ng-core syslog-ng
+```
+In der Version 3.4 und 3.5 (ist bei Ubuntu 14.04 dabei) gibt es leider ein [Problem beim Auswerten von verschachteln Filtern](https://getsatisfaction.com/balabit/topics/syslog_ng_not_properly_evaluating_nested_filters), das für die Separation der Cyrus-Logeinträge hilfreich wäre. Deshalb musste ich dies etwas umständlicher lösen, als es mit den verschachtelten Filtern möglich gewesen wäre.
+Dazu habe ich in ```/etc/syslog-ng.conf``` folgende Anpassungen gemacht:
+- Destination hinzugefügt: ```destination d_cyrus { file("/var/log/cyrus.log"); };```
+- Filter angepasst: ```filter f_messages { level(info,notice,warn) 
+                    and not program('imap') and not program('master') and not program('ctl_cyrusdb') and not program('cyr_expire') and not program('lmtpunix')
+                    and not facility(auth,authpriv,cron,daemon,mail,news); };```
+- Filter hinzugefügt: ```filter f_cyrus { program('imap') or program('master') or program('ctl_cyrusdb') or program('cyr_expire') or program('lmtpunix') };```
+- Log hinzugefügt: ```log { source(s_src); filter(f_cyrus); destination(d_cyrus); };```
+
+Danach mit ```kill -s HUP <PID des syslog-ng-Prozesses>``` das erneute Lesen der Logging-Konfiguration erzwungen und schon landen die Cyrus-Logeinträge in den richtigen Dateien.
+
 ## Mail
 Die Tool-Kette für eingehende Mails sieht bei mir wie folgt aus:
 ```
@@ -44,10 +72,49 @@ Für die verschlüsselte Übertragung muss der User ```cyrus``` in die Gruppe ``
 ```
 sudo usermod -a -G ssl-cert cyrus
 ```
+Um ausschließlich die Zustellbarkeit von Mails in Mailboxen zu testen, kann man ein Mail-File an cyrdeliver pipen:
+```
+sudo bash
+cat mail.msg | /usr/sbin/cyrdeliver -a musteruser -m user.musteruser
+```
 
+### SpamAssassin
+In der Vergangenheit habe ich sehr gute Erfahrungen mit [SpamAssassin](http://spamassassin.apache.org/) zum Erkennen von Spam-Mails gemacht, welche dann von Procmail gleich in den Spam-Folder verschoben wurden. SpamAssassin kann aus den Ubuntu-Repositories installiert werden:
+```
+sudo apt-get install spamassassin
+```
 
+### ProcMail
+[ProcMail](http://www.procmail.org) ist ein sogenannte Mail Delivery Agent (MDA) und kann direkt aus dem Ubuntu-Repository installiert werden:
+```
+sudo apt-get install procmail
+```
+Ich verwende Procmail, um lokale Mails an SpamAssassin zu übergeben und danach entweder in die User-Inbox oder der User-Spamfolder einzustellen (letzterer muss dazu bei jedem User vorhanden sein). Dazu ist eine Datei ```/etc/procmailrc``` mit folgendem Inhalt zu erstellen:
 
+```
+:0fw:
+* < 256000
+| /usr/bin/spamassassin
+INCLUDERC=/home/$CYUSER/.procmailrc
 
+:0:
+* ^X-Spam-Status: Yes
+| /usr/sbin/cyrdeliver -a $CYUSER -m user.$CYUSER.spam
+
+:0w
+| /usr/sbin/cyrdeliver -a $CYUSER -m user.$CYUSER
+```
+Durch das INCLUDERC ist es jedem User freigestellt, durch eine Datei ```~/.procmailrc``` selbst in die Mailverarbeitung einzugreifen, z.B. um bestimmte Mails in andere Ordner zu verschieben:
+```
+:0:
+* ^TOdev@snipsnap.dev.java.net
+| /usr/sbin/cyrdeliver -a $CYUSER -m user.$CYUSER.projects.snipsnap.dev
+```
+Um die gesamte Kette hinsichtlich der Zustellbarkeit von Mails in Mailboxen zu testen, kann man ein Mail-File and procmail pipen:
+```
+sudo bash
+cat mail.msg | procmail CYUSER=musteruser CYDOMAIN=mustermann.de
+```
 
 ### Postfix
 Hinweise zur Installation von Postfix finden sich auf https://help.ubuntu.com/community/Postfix.
