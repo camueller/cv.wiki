@@ -362,3 +362,10 @@ Ersetzen der Datei ```public/favicon.ico```.
 
 #### Verschieben des _Issue tracking_-Blocks von der linken auf die rechte Seite
 Dazu muss der entsprechende Blocking in ```app/views/projects/show.html.erb``` aus dem DIV ```splitcontentleft``` in den DIV ```splitcontentright``` verschoben werden.
+
+## Vi
+Kommentare werden in _vi_ standardmäßig dunkelblau dargestellt, was auf schwarzem Hintergrund fast unlesbar ist.
+Abhilfe schafft das Anlegen der Datei ```~/.vimrc``` mit dem Inhalt:
+```
+set background=dark
+```
