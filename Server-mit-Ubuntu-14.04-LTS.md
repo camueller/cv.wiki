@@ -152,3 +152,53 @@ sudo /etc/init.d/minidlna force-reload
 ```
 
 Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/community/MiniDLNA.
+
+## Redmine
+[Redmine](http://www.redmine.org) benötigt eine Datenbank, wobei ich MySQL verwende.
+
+### MySQL
+MySQL ist in den Ubuntu-Repositories enthalten und kann dementsprechend einfach installiert werden:
+```
+sudo apt-get install mysql-server
+```
+Wenn schon ein RAID1 vorhanden ist, sollten die Datenbank-Dateien natürlich auch dort liegen. Damit die Datenbank-Dateien dorthin verschieben kann, muss man zunächst wissen, wo die Dateien  überhaupt liegen:
+```
+mysql> show variables like '%dir%';
++-----------------------------------------+----------------------------+
+| Variable_name                           | Value                      |
++-----------------------------------------+----------------------------+
+| basedir                                 | /usr                       |
+| binlog_direct_non_transactional_updates | OFF                        |
+| character_sets_dir                      | /usr/share/mysql/charsets/ |
+| datadir                                 | /var/lib/mysql/            |
+| innodb_data_home_dir                    |                            |
+| innodb_log_group_home_dir               | ./                         |
+| innodb_max_dirty_pages_pct              | 75                         |
+| lc_messages_dir                         | /usr/share/mysql/          |
+| plugin_dir                              | /usr/lib/mysql/plugin/     |
+| slave_load_tmpdir                       | /tmp                       |
+| tmpdir                                  | /tmp                       |
++-----------------------------------------+----------------------------+
+11 rows in set (0.00 sec)
+```
+Vor dem Verschieben muss man natürlich den MySQL-Server stoppen:
+```
+sudo /etc/init.d/mysql stop
+```
+Man verschiebt also ```/var/lib/mysql``` in das RAID (bei mir ```/data```). Damit ```AppArmor``` dem MySQL-Prozess den Zugriff auf das RAID erlaubt, muss in ```/etc/apparmor.d/usr.sbin.mysqld``` das neue Verzeichnis  hinzugefügt werden:
+```
+/data/mysql/ r,
+/data/mysql/** rwk,
+```
+Danach muss ```AppArmor``` neu gestartet werden, damit die geänderte Konfiguration wirksam wird:
+```
+sudo /etc/init.d/apparmor restart
+```
+Jetzt kann der MySQL-Server neu gestartet werden:
+```
+sudo /etc/init.d/mysql start
+```
+Den Zugriff auf die verschobenen Datenbank-Dateien kann man einfach prüfen:
+```
+mysql> show databases;
+```
