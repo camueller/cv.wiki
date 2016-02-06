@@ -297,7 +297,10 @@ mysql> show tables;
 +-------------------------------------+
 47 rows in set (0.01 sec)
 ```
-
+Damit MySQL beim Systemstart automatisch gestartet wird, muß die Verlinkung mit den Runlevels erfolgen:
+```
+sudo update-rc.d mysql defaults
+```
 
 ### Redmine
 Zu Migration meiner Instllation von Redmine-1.10 habe ich mich an die [Upgrade-Anleitung](http://www.redmine.org/projects/redmine/wiki/RedmineUpgrade) gehalten, wobei einige Stolperstellen zu lösen waren:
@@ -339,6 +342,85 @@ Use `bundle show [gemname]` to see where a bundled gem is installed.
 Jetzt sollte der Redmine startbar sein (-b, damit Verbindungen nicht nur an localhost angenommen werden):
 ```
 sudo bin/bundle exec rails server webrick -e production -b 0.0.0.0
+```
+Damit Redmine beim Systemstart gestartet werden kann, ist ein Runlevel-Script erforderlich:
+```
+#!/bin/sh
+
+### BEGIN INIT INFO
+# Provides:          redmine
+# Required-Start:    $remote_fs $syslog $mysql
+# Required-Stop:     $remote_fs $syslog $mysql
+# Should-Start:      $remote_fs $syslog $mysql
+# Should-Stop:       $remote_fs $syslog $mysql
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Start and stop redmine
+# Description:       Redmine project management web application
+### END INIT INFO
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+REDMINE_DIR=/usr/share/redmine
+REDMINE_USER=redmine
+RUBY=/usr/bin/ruby
+RUBY_OPTIONS="bin/rails server webrick -e production -b 0.0.0.0"
+RUN_DIR=/var/run/redmine
+
+test -f /etc/default/redmine && . /etc/default/redmine
+
+. /lib/lsb/init-functions
+
+case "$1" in
+    start)
+        log_daemon_msg "Starting redmine..."
+
+        modprobe capability >/dev/null 2>&1 || true
+
+        # dirs under /var/run can go away on reboots.
+        mkdir -p $RUN_DIR
+        chmod 775 $RUN_DIR
+        chown redmine:redmine $RUN_DIR >/dev/null 2>&1 || true
+
+        if [ ! -x $REDMINE_BIN ]; then
+            log_action_msg "$REDMINE_BIN binary missing - not starting"
+            log_end_msg 1
+            exit 1
+        fi
+
+        if start-stop-daemon --start --oknodo --quiet --background --pidfile $RUN_DIR/redmine.pid \
+                --make-pidfile --chuid=$REDMINE_USER --chdir=$REDMINE_DIR --exec $RUBY -- $RUBY_OPTIONS ; then
+            log_end_msg 0
+        else
+            log_end_msg 1
+        fi
+    ;;
+
+    stop)
+        log_daemon_msg "Stopping redmine..."
+
+        start-stop-daemon --stop --oknodo --quiet --signal 9 --pidfile $RUN_DIR/redmine.pid
+        log_end_msg $?
+        rm -f $PIDFILE
+    ;;
+
+    restart)
+        $0 stop
+        sleep 2
+        $0 start
+    ;;
+
+    *)
+        log_action_msg "Usage: /etc/init.d/redmine {start|stop|restart}"
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+Damit Redmine beim Systemstart automatisch gestartet wird, muß die Verlinkung mit den Runlevels erfolgen:
+```
+sudo update-rc.d redmine defaults
 ```
 
 #### Hinzufügen des Logos hinter der Überschrift
