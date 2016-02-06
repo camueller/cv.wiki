@@ -307,10 +307,10 @@ Die Installation von Ruby und den MySQL-Client-Sourcen sowie ImageMagick samt So
 sudo apt-get install ruby-full libmysqlclient-dev libmagickwand-dev imagemagick
 ```
 Der Versuch, die für Redmine erforderlichen GEMs zu installieren schlägt leider fehl:
+```
 sudo /usr/share/redmine# bin/bundle install --without development test
 /usr/lib/ruby/1.9.1/rubygems.rb:308:in `bin_path': can't find gem bundler (>= 0) (Gem::GemNotFoundException)
         from bin/bundle:3:in `<main>'
-
 ```
 Einem [Hinweis](https://github.com/locomotivecms/documentation/issues/156) folgend habe ich zunächst das ```bundler``` GEM installiert:
 ```
@@ -324,7 +324,7 @@ Installing RDoc documentation for bundler-1.11.2...
 
 Danach lässt sich die Installation erfolgreich ausführen:
 ```
-:/usr/share/redmine$ bin/bundle install --without development test     
+/usr/share/redmine$ bin/bundle install --without development test     
 Fetching gem metadata from https://rubygems.org/...........
 Fetching version metadata from https://rubygems.org/...
 Fetching dependency metadata from https://rubygems.org/..
