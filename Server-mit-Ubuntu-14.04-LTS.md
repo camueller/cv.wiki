@@ -340,3 +340,22 @@ Jetzt sollte der Redmine startbar sein (-b, damit Verbindungen nicht nur an loca
 ```
 sudo bin/bundle exec rails server webrick -e production -b 0.0.0.0
 ```
+
+#### Hinzufügen des Logos hinter der Überschrift
+In ```app/views/layouts/base.html.erb``` diese Code
+```
+<h1><%= page_header_title %></h1>
+```
+ersetzen durch:
+```
+    <table>
+        <tr>
+            <td valign="middle"><h1><%= page_header_title %></h1></td>
+            <td valign="middle"><a href="http://commons.wikimedia.org/wiki/File:Attitude_indicator_level_flight.svg"><img src="/images/attitude_indicator_level_flight.png"/></td>
+        </tr>
+    </table>
+
+```
+
+#### Ersetzen des Fav-Icons
+Ersetzen der Datei ```public/favicon.ico```.
