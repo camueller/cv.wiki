@@ -359,3 +359,6 @@ ersetzen durch:
 
 #### Ersetzen des Fav-Icons
 Ersetzen der Datei ```public/favicon.ico```.
+
+#### Verschieben des _Issue tracking_-Blocks von der linken auf die rechte Seite
+Dazu muss der entsprechende Blocking in ```app/views/projects/show.html.erb``` aus dem DIV ```splitcontentleft``` in den DIV ```splitcontentright``` verschoben werden.
