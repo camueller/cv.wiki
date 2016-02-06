@@ -154,6 +154,8 @@ sudo /etc/init.d/minidlna force-reload
 Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/community/MiniDLNA.
 
 ## Redmine
+Für OpenSource-Projekte bieten die Projekt-Hoster (SourceForge, GoogleCode, ...) Issue-Tracking, Mailinglisten und Wikis an. Auf der Suche nach einer entsprechenden, kostenfreien Lösung bin ich auf ￼Redmine gestoßen. Technisch basiert es auf Ruby on Rails (Ruby = Programmiersprache, Rails = Web-Framework), weshalb für die Installation etwas Einarbeitung erforderlich ist.
+
 [Redmine](http://www.redmine.org) benötigt eine Datenbank, wobei ich MySQL verwende.
 
 ### MySQL
@@ -201,4 +203,140 @@ sudo /etc/init.d/mysql start
 Den Zugriff auf die verschobenen Datenbank-Dateien kann man einfach prüfen:
 ```
 mysql> show databases;
+```
+Jetzt kann die redmine-Datenbank erzeugt werden:
+```
+mysql --user=root --password=<mypassword>
+
+mysql> CREATE DATABASE redmine CHARACTER SET utf8;
+Query OK, 1 row affected (0.00 sec)
+
+mysql> CREATE USER 'redmine'@'localhost' IDENTIFIED BY 'redmine';
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> GRANT ALL PRIVILEGES ON redmine.* TO 'redmine'@'localhost';
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> show databases;
++--------------------+
+| Database           |
++--------------------+
+| information_schema |
+| mysql              |
+| performance_schema |
+| redmine            |
++--------------------+
+4 rows in set (0.00 sec)
+```
+Von meiner alten Redmine-Installation habe ich einen Dump erzeugt mit:
+```
+mysqldump --user=root --password=<mypassword> redmine > /tmp/redmine.dump
+```
+Mit nachfolgendem Befehl kann man diesen Dump in die neue Redmine-Datenbank importieren:
+```
+mysql -u root -p redmine < /tmp/redmine.dump
+```
+Abschliessen kann man noch prüfen, dass die Tabellen beim Import angelegt wurden: 
+```
+mysql> use redmine;
+Reading table information for completion of table and column names
+You can turn off this feature to get a quicker startup with -A
+
+Database changed
+mysql> show tables;
++-------------------------------------+
+| Tables_in_redmine                   |
++-------------------------------------+
+| attachments                         |
+| auth_sources                        |
+| boards                              |
+| changes                             |
+| changesets                          |
+| changesets_issues                   |
+| comments                            |
+| custom_fields                       |
+| custom_fields_projects              |
+| custom_fields_trackers              |
+| custom_values                       |
+| documents                           |
+| enabled_modules                     |
+| enumerations                        |
+| groups_users                        |
+| issue_categories                    |
+| issue_relations                     |
+| issue_statuses                      |
+| issues                              |
+| journal_details                     |
+| journals                            |
+| member_roles                        |
+| members                             |
+| messages                            |
+| news                                |
+| open_id_authentication_associations |
+| open_id_authentication_nonces       |
+| projects                            |
+| projects_trackers                   |
+| queries                             |
+| repositories                        |
+| roles                               |
+| schema_migrations                   |
+| settings                            |
+| time_entries                        |
+| tokens                              |
+| trackers                            |
+| user_preferences                    |
+| users                               |
+| versions                            |
+| watchers                            |
+| wiki_content_versions               |
+| wiki_contents                       |
+| wiki_pages                          |
+| wiki_redirects                      |
+| wikis                               |
+| workflows                           |
++-------------------------------------+
+47 rows in set (0.01 sec)
+```
+
+
+### Redmine
+Zu Migration meiner Instllation von Redmine-1.10 habe ich mich an die [Upgrade-Anleitung](http://www.redmine.org/projects/redmine/wiki/RedmineUpgrade) gehalten, wobei einige Stolperstellen zu lösen waren:
+
+Die Installation von Ruby und den MySQL-Client-Sourcen sowie ImageMagick samt Sourcen geht am einfachsten mittels
+```
+sudo apt-get install ruby-full libmysqlclient-dev libmagickwand-dev imagemagick
+```
+Der Versuch, die für Redmine erforderlichen GEMs zu installieren schlägt leider fehl:
+sudo /usr/share/redmine# bin/bundle install --without development test
+/usr/lib/ruby/1.9.1/rubygems.rb:308:in `bin_path': can't find gem bundler (>= 0) (Gem::GemNotFoundException)
+        from bin/bundle:3:in `<main>'
+
+```
+Einem [Hinweis](https://github.com/locomotivecms/documentation/issues/156) folgend habe ich zunächst das ```bundler``` GEM installiert:
+```
+gem install bundler
+Fetching: bundler-1.11.2.gem (100%)
+Successfully installed bundler-1.11.2
+1 gem installed
+Installing ri documentation for bundler-1.11.2...
+Installing RDoc documentation for bundler-1.11.2...
+```
+
+Danach lässt sich die Installation erfolgreich ausführen:
+```
+:/usr/share/redmine$ bin/bundle install --without development test     
+Fetching gem metadata from https://rubygems.org/...........
+Fetching version metadata from https://rubygems.org/...
+Fetching dependency metadata from https://rubygems.org/..
+Resolving dependencies......................................................
+Rubygems 1.8.23 is not threadsafe, so your gems will be installed one at a time. Upgrade to Rubygems 2.1.0 or higher to enable parallel gem installation.
+Using rake 10.5.0
+...
+Bundle complete! 28 Gemfile dependencies, 53 gems now installed.
+Gems in the groups development and test were not installed.
+Use `bundle show [gemname]` to see where a bundled gem is installed.
+```
+Jetzt sollte der Redmine startbar sein (-b, damit Verbindungen nicht nur an localhost angenommen werden):
+```
+sudo bin/bundle exec rails server webrick -e production -b 0.0.0.0
 ```
