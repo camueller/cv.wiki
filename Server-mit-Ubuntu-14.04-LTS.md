@@ -118,7 +118,16 @@ cat mail.msg | procmail CYUSER=musteruser CYDOMAIN=mustermann.de
 
 ### Postfix
 Hinweise zur Installation von Postfix finden sich auf https://help.ubuntu.com/community/Postfix.
-
+Trotzdem beschreibe ich hier die Punkte, auf die es bei der Installation ankommt.
+Damit es später Fehlermeldungen nicht zu Fehlermeldungen wie
+```
+postfix/smtpd[2706]: warning: SASL authentication failure: cannot connect to saslauthd server: Permission denied
+```
+kommt, muss der User ```postfix``` noch einigen Gruppen zugewiesen werden:
+```
+sudo usermod -a -G sasl postfix
+sudo usermod -a -G ssl-cert postfix
+```
 Damit Postfix lokale Mails an Procmail übergibt, muß zunächst ein "Procmail"-Service in Postfix durch Hinzufügen folgender Zeile in ```/etc/postfix/master.cf``` definiert werden:
 ```
 procmail  unix  -       n       n       -       -       pipe
@@ -183,6 +192,17 @@ Möchte man Mail mit bestimmten Absender-Domains blockieren, kann man das in ```
 ```
 abc.de REJECT
 ```
+Wenn in ```/etc/postfix/main.cf``` im Parameter ```alias_database``` eine Alias-Datenbank gesetzt ist, muss diese mit dem Befehl 
+```
+sudo newaliases
+```
+gebaut werden, sonst kommt es zu Fehlern wie
+```
+Feb  7 09:31:28 server postfix/local[2831]: warning: hash:/etc/aliases is unavailable. open database /etc/aliases.db: No such file or directory
+Feb  7 09:31:28 server postfix/local[2831]: warning: hash:/etc/aliases: lookup of 'axel' failed
+Feb  7 09:31:28 server postfix/local[2831]: DD50B1416D1: to=<axel@mueller-family.de>, relay=local, delay=0.06, delays=0.03/0.01/0/0.02, dsn=4.3.0, status=deferred (alias database unavailable)
+```
+
 
 ### DKIM
 Unter Ubuntu bietet sich dazu das Paket ```opendkim``` an, mit dem ausgehende Mails signiert und eingehende Mails verifiziert werden können:
