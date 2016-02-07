@@ -203,6 +203,31 @@ Feb  7 09:31:28 server postfix/local[2831]: warning: hash:/etc/aliases: lookup o
 Feb  7 09:31:28 server postfix/local[2831]: DD50B1416D1: to=<axel@mueller-family.de>, relay=local, delay=0.06, delays=0.03/0.01/0/0.02, dsn=4.3.0, status=deferred (alias database unavailable)
 ```
 
+Um bei eingehenden Mails die [Sender Policy Framework (SPF)](http://www.openspf.org)-Prüfung zu aktivieren, muss 
+zunächst eine SPF-Erweiterung für Postfix installiert werden:
+```
+sudo apt-get install postfix-policyd-spf-python
+```
+In ```/etc/postfix/main.cf``` wird dann folgende Zeile hinzugefügt:
+```
+policy-spf_time_limit = 3600s
+```
+Ausserdem muss eine Zeile zu den ```smtpd_recipient_restrictions``` hinzugefügt werden, damit die SPF-Prüfung berücksichtigt wird:
+```
+smtpd_recipient_restrictions =
+     ...
+     permit_sasl_authenticated
+     permit_mynetworks
+     reject_unauth_destination
+     check_policy_service unix:private/policy-spf
+     ...
+```
+In ```/etc/postfix/master.cf``` muss folgender Eintrag hinzugefügt werden:
+```
+policy-spf  unix  -       n       n       -       -       spawn
+     user=nobody argv=/usr/bin/policyd-spf
+```
+Eine detaillierte Beschreibung findet sich unter https://help.ubuntu.com/community/Postfix/SPF .
 
 ### DKIM
 Unter Ubuntu bietet sich dazu das Paket ```opendkim``` an, mit dem ausgehende Mails signiert und eingehende Mails verifiziert werden können:
