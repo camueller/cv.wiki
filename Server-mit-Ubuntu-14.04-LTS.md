@@ -630,7 +630,7 @@ sudo update-rc.d mysql defaults
 ```
 
 ### Redmine
-Zu Migration meiner Instllation von Redmine-1.10 habe ich mich an die [Upgrade-Anleitung](http://www.redmine.org/projects/redmine/wiki/RedmineUpgrade) gehalten, wobei einige Stolperstellen zu lösen waren:
+Zu Migration meiner Installation von Redmine-1.10 habe ich mich an die [Upgrade-Anleitung](http://www.redmine.org/projects/redmine/wiki/RedmineUpgrade) gehalten, wobei einige Stolperstellen zu lösen waren:
 
 Die Installation von Ruby und den MySQL-Client-Sourcen sowie ImageMagick samt Sourcen geht am einfachsten mittels
 ```
@@ -749,7 +749,13 @@ Damit Redmine beim Systemstart automatisch gestartet wird, muß die Verlinkung m
 ```
 sudo update-rc.d redmine defaults
 ```
-
+#### Projekt-Seite als Startseite
+Solange man mit Redmine nur ein einziges Projekt verwaltet, ist es sinnvoll, die Projektseite als Startseite festzulegen. Dazu ist in ```config/routes.rb``` die ```root```-Zeile anzupassen:
+```
+#  root :to => 'welcome#index', :as => 'home'
+  root :controller => 'projects', :action => 'show', :id => 'androflight', :as => 'home'
+```
+Diese Lösung habe ich gefunden auf https://www.redmine.org/boards/2/topics/32811 .
 #### Hinzufügen des Logos hinter der Überschrift
 In ```app/views/layouts/base.html.erb``` diese Code
 ```
