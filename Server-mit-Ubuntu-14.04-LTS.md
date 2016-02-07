@@ -480,35 +480,6 @@ Feb  7 13:51:51 server opendkim[12690]: C80611416F5: DKIM-Signature field added 
 ```
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM) und unter http://www.cioby.ro/linux/configuring-opendkim-to-sign-postfix-emails.html.
 
-## MiniDLNA
-Damit ich meine Videos am Fernseher (via Kodi auf dem Fire TV Stick) sehen kann, brauche ich einen DLNA-Server.
-Ich verwende den leichtgewichtigen [MiniDLNA](https://sourceforge.net/projects/minidlna), der in den Ubuntu-Repositories enthalten ist und dementsprechend einfach installiert werden kann:
-```
-sudo apt-get install minidlna
-```
-Danach sind noch einige Anpassungen der Konfiguration in ```/etc/minidlna.conf``` vorzunehmen:
-```
-media_dir=A,/home/user/Music    # Use A, P, and V to restrict media 'type' in directory
-media_dir=P,/home/user/Pictures
-media_dir=V,/home/user/Videos
-friendly_name=Laptop            # Optional
-db_dir=/var/cache/minidlna      # Needs to be un-commented
-log_dir=/var/log                # Needs to be un-commented
-inotify=yes                     # 'no' for less resources, restart required for new media
-```
-Jetzt kann der MiniDLNA-Server gestartet werden:
-```
-sudo /etc/init.d/minidlna start
-```
-Der MiniDLNA-Server scannt jetzt die Media-Verzeichnisse und aktualisiert die Datenbank.
-Das Ergebnis des Scans kann man im Web-Browser unter http://server:8200 sehen.
-Ein erneuter Scan kann erzwungen werden mit
-```
-sudo /etc/init.d/minidlna force-reload
-```
-
-Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/community/MiniDLNA.
-
 ## Redmine
 Für OpenSource-Projekte bieten die Projekt-Hoster (SourceForge, GoogleCode, ...) Issue-Tracking, Mailinglisten und Wikis an. Auf der Suche nach einer entsprechenden, kostenfreien Lösung bin ich auf ￼Redmine gestoßen. Technisch basiert es auf Ruby on Rails (Ruby = Programmiersprache, Rails = Web-Framework), weshalb für die Installation etwas Einarbeitung erforderlich ist.
 
@@ -807,3 +778,45 @@ Abhilfe schafft das Anlegen der Datei ```~/.vimrc``` mit dem Inhalt:
 ```
 set background=dark
 ```
+
+## MiniDLNA
+Damit ich meine Videos am Fernseher (via Kodi auf dem Fire TV Stick) sehen kann, brauche ich einen DLNA-Server.
+Ich verwende den leichtgewichtigen [MiniDLNA](https://sourceforge.net/projects/minidlna), der in den Ubuntu-Repositories enthalten ist und dementsprechend einfach installiert werden kann:
+```
+sudo apt-get install minidlna
+```
+Danach sind noch einige Anpassungen der Konfiguration in ```/etc/minidlna.conf``` vorzunehmen:
+```
+media_dir=A,/home/user/Music    # Use A, P, and V to restrict media 'type' in directory
+media_dir=P,/home/user/Pictures
+media_dir=V,/home/user/Videos
+friendly_name=Laptop            # Optional
+db_dir=/var/cache/minidlna      # Needs to be un-commented
+log_dir=/var/log                # Needs to be un-commented
+inotify=yes                     # 'no' for less resources, restart required for new media
+```
+Jetzt kann der MiniDLNA-Server gestartet werden:
+```
+sudo /etc/init.d/minidlna start
+```
+Der MiniDLNA-Server scannt jetzt die Media-Verzeichnisse und aktualisiert die Datenbank.
+Das Ergebnis des Scans kann man im Web-Browser unter http://server:8200 sehen.
+Ein erneuter Scan kann erzwungen werden mit
+```
+sudo /etc/init.d/minidlna force-reload
+```
+
+Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/community/MiniDLNA.
+
+## Logitech Media Server
+Für die Squeezeboxen im Haus wird der [Logitech Media Server](http://www.mysqueezebox.com) benötigt.
+Dieser kann nicht aus den Ubuntu-Repositories installiert werden, sondern muss von [heruntergeladen](http://www.mysqueezebox.com/download) werden.
+
+Die Favoriten einer alten Server-Installation lassen sich übernehmen, wenn man zunächst prüft, auf welches Verzeichnis der Parameter ```prefsdir``` zeigt:
+```
+$ ps waux|grep squeezeboxserver
+squeeze+  1133  0.0  0.0  17968  1540 ?        S    09:03   0:00 /bin/bash /usr/sbin/squeezeboxserver_safe /usr/sbin/squeezeboxserver --prefsdir /var/lib/squeezeboxserver/prefs --logdir /var/log/squeezeboxserver/ --cachedir /var/lib/squeezeboxserver/cache --charset=utf8
+squeeze+  1138  0.1  1.7 255184 138312 ?       S    09:03   0:21 /usr/bin/perl /usr/sbin/squeezeboxserver --prefsdir /var/lib/squeezeboxserver/prefs --logdir /var/log/squeezeboxserver/ --cachedir /var/lib/squeezeboxserver/cache --charset=utf8 --norestart
+axel     12737  0.0  0.0  11716   888 pts/2    S+   14:28   0:00 grep --color=auto squeezeboxserver
+```
+Hier ist es das Verzeichnis ```/var/lib/squeezeboxserver/prefs```. In diesem befindet sich die Datei ```favorites.opml``` in der die Favoriten gespeichert sind.
