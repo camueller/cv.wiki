@@ -818,6 +818,14 @@ Hinweise zur Installation von MiniDLNA finden sich auf https://help.ubuntu.com/c
 Für die Squeezeboxen im Haus wird der [Logitech Media Server](http://www.mysqueezebox.com) benötigt.
 Dieser kann nicht aus den Ubuntu-Repositories installiert werden, sondern muss von [heruntergeladen](http://www.mysqueezebox.com/download) werden.
 
+Der Logitech Media Server bringt einen eigenen MySQL-Server mit. Das kann problematisch für andere Anwendungen sein (z.B. Redmine), die zum normalen MySQL-Server connecten wollen:
+```
+Mysql2::Error (Can't connect to local MySQL server through socket '/var/run/mysqld/mysqld.sock' (2)):
+```
+In diesem Fall hilft es schon, wenn man den Logitech Media Server nach dem MySQL-Server und der betreffenden Anwendung (z.B. Redmine) startet. Wen diese zu den Runleveln mit 20 verlinkt sind, wählt man einfach für ```logitechmediaserver``` eine höhere Zahl (z.B. 30):
+```
+sudo update-rc.d logitechmediaserver defaults 30
+```
 Die Favoriten einer alten Server-Installation lassen sich übernehmen, wenn man zunächst prüft, auf welches Verzeichnis der Parameter ```prefsdir``` zeigt:
 ```
 $ ps waux|grep squeezeboxserver
@@ -826,3 +834,4 @@ squeeze+  1138  0.1  1.7 255184 138312 ?       S    09:03   0:21 /usr/bin/perl /
 axel     12737  0.0  0.0  11716   888 pts/2    S+   14:28   0:00 grep --color=auto squeezeboxserver
 ```
 Hier ist es das Verzeichnis ```/var/lib/squeezeboxserver/prefs```. In diesem befindet sich die Datei ```favorites.opml``` in der die Favoriten gespeichert sind.
+
