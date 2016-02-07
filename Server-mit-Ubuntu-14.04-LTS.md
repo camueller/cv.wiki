@@ -474,11 +474,11 @@ X-Df-Sender: b3V0Ym91bmRAYXZhbnV4LmRl
 
 DKIM test
 ```
-
-
-
-
-Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM).
+In ```/var/log/mail.log``` werden die Aktivitäten von ```opendkim``` protokolliert:
+```
+Feb  7 13:51:51 server opendkim[12690]: C80611416F5: DKIM-Signature field added (s=20090917, d=mueller-family.de)
+```
+Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM) und unter http://www.cioby.ro/linux/configuring-opendkim-to-sign-postfix-emails.html.
 
 ## MiniDLNA
 Damit ich meine Videos am Fernseher (via Kodi auf dem Fire TV Stick) sehen kann, brauche ich einen DLNA-Server.
