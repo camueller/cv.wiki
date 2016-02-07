@@ -118,6 +118,71 @@ cat mail.msg | procmail CYUSER=musteruser CYDOMAIN=mustermann.de
 ### Postfix
 Hinweise zur Installation von Postfix finden sich auf https://help.ubuntu.com/community/Postfix.
 
+Damit Postfix lokale Mails an Procmail übergibt, muß zunächst ein "Procmail"-Service in Postfix durch Hinzufügen folgender Zeile in ```/etc/postfix/master.cf``` definiert werden:
+```
+procmail  unix  -       n       n       -       -       pipe
+  flags=R user=cyrus argv=/usr/bin/procmail CYUSER=${user} CYDOMAIN=${domain}
+```
+Damit dieser Service für die Zustellung zu den Mailboxen verwendet wird, muß der "mailbox_transport" in  ```/etc/postfix/main.cf``` auf den Namen des soeben angelegten ```procemail```-Service gesetzt werden:
+```
+mailbox_transport = procmail
+```
+Durch Angabe eines Mappings für den Konfigurationsparameter ```local_recipient_maps```, in dem lokale Mail-Empfänger gelistet sind, kann Postfix Mails an unbekannte Empfänger direkt abweisen. Die Datei sieht wie folgt aus (die zweite Spalte - hier immer das Zeichen "-" wird von Postfix ignoriert):
+```
+a@b.com -
+...
+```
+Nach Änderungen an dieser Datei nicht vergessen:
+```
+sudo postmap local_recipient_maps
+```
+Bei Verwendung mehrer Domains und/oder von virtuellen Usern müssen diese auf vorhandene Mailboxen gemappt werden. Dies passiert in der Datei, die für den Konfigurationsparameter ```virtual_alias_maps``` angegeben ist:
+```
+a@b.com amailbox
+...
+```
+Damit Postfix Mails an unbekannte Empfänger für lokale Domains abweisen kann, müssen die gültigen Empfänger benannt werden in ```/etc/postfix/valid_recipients``` (Aufruf von ```postmap``` anschliessend nicht vergessen):
+```
+a@xxx.de -
+b@yyy.de -
+```
+
+Weitere Infos dazu gibt es auf ￼http://www.postfix.org/VIRTUAL_README.html
+
+Ohne SMTP AUTH verweigern die meisten SMTP-Server die Annahme von Mails, die von einer IP-Adresse stammen, welche zu einem Einwahl-Adress-Pool gehört. Deshalb verwende ich SMTP AUTH um meine Mails zunächst meinem ISP zu übergeben (Parameter ```relayhost``` in  ```/etc/postfix/main.cf```). Die Datei mit Zugangsdaten des ISPs ist im Parameter ```smtp_sasl_password_maps``` angegeben.
+
+SMTP AUTH benötige ich auch, um remote (z.B. vom Handy aus) Emails über meinen SMTP-Server verschicken zu können. Zur Authentifizierung wird dabei SASL verwendet, was in ```/etc/postfix/master.cf``` definiert werden muß:
+```
+smtp      inet  n       -       -       -       -       smtpd
+  -o smtpd_sasl_auth_enable=yes
+```
+Ebenfalls in dieser Datei muss der Mail-Versand für authentifizierte Benutzer aktiviert werden:
+```
+submission inet  n       -       -       -       -       smtpd
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+```
+Weiterhin muss in ```/etc/default/saslauthd``` eingestellt werden, dass der SASL-Server für Postfix parametrisiert wird:
+```
+OPTIONS="-c -m /var/spool/postfix/var/run/saslauthd"
+```
+In ```/etc/postfix/sasl/smtpd.conf``` muss folgender Inhalt enthalten sein:
+```
+pwcheck_method:saslauthd
+mech_list: PLAIN LOGIN
+saslauthd_path: /var/run/saslauthd/mux
+autotransition:true
+```
+Damit andere SMTP-Server die Authentizität der von mir verschickten Mail prüfen können, habe ich Postfix so konfiguiert, dass eine DKIM-Eintrag im Header hinzugefügt wird (siehe Kapitel zu DKIM-Filter). Dazu habe ich in ```/etc/postfix/master.cf``` folgende Option zu ```smtpd``` hinzugefügt, um den DKIM-Milter aufzurufen:
+```
+-o smtpd_milters=inet:localhost:8891
+```
+Möchte man Mail mit bestimmten Absender-Domains blockieren, kann man das in ```sender_access``` tun (Aufruf von ```postmap``` anschliessend nicht vergessen.
+```
+abc.de REJECT
+```
+
 
 ### DKIM
 
