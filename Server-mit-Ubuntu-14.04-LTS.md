@@ -147,6 +147,14 @@ Abschliessend sollte die SpamAssassin-Konfiguration auf Korrektheit überprüft 
 spamassassin --lint
 ```
 Dabei sollten keine Fehlermeldungen angezeigt werden.
+Danach kann SpamAssassin die aktuelle Konfiguration downloaden durch den Befehl:
+```
+sa-update --no-gpg
+```
+Grunsätzlich sollte das durch einen Cron-Job erledigt werden. Dazu muss lediglich in ```/etc/default/spamassassin``` der Cron-Job aktiviert werden:
+```
+CRON=1
+```
 
 ### ProcMail
 [ProcMail](http://www.procmail.org) ist ein sogenannte Mail Delivery Agent (MDA) und kann direkt aus dem Ubuntu-Repository installiert werden:
