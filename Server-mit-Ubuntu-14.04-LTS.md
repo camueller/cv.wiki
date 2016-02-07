@@ -256,10 +256,6 @@ mech_list: PLAIN LOGIN
 saslauthd_path: /var/run/saslauthd/mux
 autotransition:true
 ```
-Damit andere SMTP-Server die Authentizität der von mir verschickten Mail prüfen können, habe ich Postfix so konfiguiert, dass eine DKIM-Eintrag im Header hinzugefügt wird (siehe Kapitel zu DKIM-Filter). Dazu habe ich in ```/etc/postfix/master.cf``` folgende Option zu ```smtpd``` hinzugefügt, um den DKIM-Milter aufzurufen:
-```
--o smtpd_milters=inet:localhost:8891
-```
 Möchte man Mail mit bestimmten Absender-Domains blockieren, kann man das in ```sender_access``` tun (Aufruf von ```postmap``` anschliessend nicht vergessen.
 ```
 abc.de REJECT
@@ -306,31 +302,30 @@ Unter Ubuntu bietet sich dazu das Paket ```opendkim``` an, mit dem ausgehende Ma
 ```
 sudo apt-get install opendkim
 ```
-In ```/etc/opendkim.conf``` muß Interface und Port entsprechend der für DKIM in ```/etc/postfix/master.cf``` eingetragenen Konfiguration gesetzt werden:
+Damit ```postfix``` auf ```OpenDKIM``` zugreifen kann, muss das Socket-Verzeichnis mit den richtigten Rechten angelegt werden:
 ```
-Socket                  inet:8891@127.0.0.1
+sudo mkdir -p /var/spool/postfix/var/run/opendkim
+sudo chown opendkim:opendkim /var/spool/postfix/var/run/opendkim
+sudo usermod -a -G opendkim postfix
 ```
-Damit sieht ```/etc/opendkim.conf``` wie folgt aus:
+Damit das Zusammenspiel mit postfix klappt, sollte ``/etc/opendkim.conf``` wie folgt aussehen:
 ```
 # This is a basic configuration that can easily be adapted to suit a standard
 # installation. For more advanced options, see opendkim.conf(5) and/or
 # /usr/share/doc/opendkim/examples/opendkim.conf.sample.
-
-#UserID                  opendkim
-Socket                  inet:8891@127.0.0.1
+Socket                  local:/var/spool/postfix/var/run/opendkim/opendkim.sock
 # Log to syslog
 Syslog                  yes
+SyslogSuccess           Yes
+LogWhy                  Yes
 # Required to use local socket with MTAs that access the socket as a non-
 # privileged user (e.g. Postfix)
 UMask                   002
 
 # Sign for example.com with key in /etc/mail/dkim.key using
 # selector '2007' (e.g. 2007._domainkey.example.com)
-#Domain                 example.com
 Domain                  mueller-family.de,avanux.de,androflight.com
-#KeyFile                /etc/mail/dkim.key
 KeyFile                 /etc/mail/dkim.key
-#Selector               2007
 Selector                20090917
 
 # Commonly-used options; the commented-out versions show the defaults.
@@ -351,11 +346,6 @@ SoftwareHeader          yes
 # because it is often the identity key used by reputation systems and thus
 # somewhat security sensitive.
 OversignHeaders         From
-
-# List domains to use for RFC 6541 DKIM Authorized Third-Party Signatures
-# (ATPS) (experimental)
-
-#ATPSDomains            example.com
 ```
 Der Parameter
 * Domain listet die Domains, für die Mails signiert werden sollen.
@@ -370,16 +360,41 @@ sudo cp private.key /etc/mail/dkim.key
 sudo chmod 0400 /etc/mail/dkim.key
 sudo chown dkim-filter /etc/mail/dkim.key
 ```
-Nachdem dkim-filter gestartet und postfix restartet wurden, müßten alle ausgehenden Mails signiert werden, d.h. im Mail-Header müßten sich folgende Einträge finden:
+Nachdem ```opendkim``` gestartet wurde mit
 ```
-X-DKIM: Sendmail DKIM Filter v2.5.4 gate 5549B3E200C
+sudo service opendkim start
+```
+sollte OpenDKIM am Socket auf Anfragen warten:
+```
+$ netstat -nl | grep opendkim
+unix  2      [ ACC ]     STREAM     LISTENING     32030    /var/spool/postfix/var/run/opendkim/opendkim.sock
+```
+Damit Postfix darauf zugreifen kann, müssen die Permissions des Sockets noch gesetzt werden:
+```
+sudo chmod 775 /var/spool/postfix/var/run/opendkim/opendkim.sock
+```
+Für DKIM muss ```/etc/postfix/main.cf``` noch um folgende Zeilen ergänzt werden:
+```
+# Enable milter for OpenDKIM
+milter_protocol = 6
+milter_default_action = accept
+smtpd_milters = unix:/var/run/opendkim/opendkim.sock
+non_smtpd_milters = $smtpd_milters
+```
+Wenn jetzt noch ```postfix``` mit
+```
+sudo service postfix restart
+```
+neu gestartet wurde, müßten alle ausgehenden Mails signiert werden, d.h. im Mail-Header müßten sich folgende Einträge finden:
+```
+DKIM-Filter: OpenDKIM Filter v2.9.1 server C80611416F5
 DKIM-Signature: v=1; a=rsa-sha256; c=simple/simple; d=mueller-family.de;
-	s=20090917; t=1253346100; bh=y/DpxnqZTnuUVW1hegve3TfcFn0OGB6NBZNSjU
-	qpAFk=; h=Message-ID:Date:From:MIME-Version:To:Subject:Content-Type:
-	 Content-Transfer-Encoding; b=VL40Hlq+a2cnkKIzOHZ/NSSvTlsl3MLehezPt
-	D1u4fSEF1KZCEO8SnfQMz1aZ7i1+b0LWRACM8itZIn+HEyRadpVf5YG3TzRaSBg5J7y
-	nHozn2N5VdA7gLVrdp88jAU0koTM2YSgGxVl1T+3oVsUbc8cdoxU5mzUIoOqyplLujI
-	=
+	s=20090917; t=1454849511;
+	bh=pZVAgUGLf9kNJOXwuWJaesXInGSukzQRD9YCUHrLS7k=;
+	h=To:From:Subject:Date:From;
+	b=ls0UFospA9Hs7e/WNTsvyP4lM5KI7uyxBH62tCMAHX3N7HUre2aDi4EsJVKbGRTdl
+	 ZnRpXV5gvVLvUv/KR2sXDvrf2DBsMleJMcO11PO0Emu550BBvJjY5mCDxlGSB4I1fy
+	 6D6Hy0t61X5imk/4aRZ/L0mQPkprYJqIV3LnZ08o=
 ```
 Damit der empfangende Mail-Server die Signatur verifizieren kann, muß er den Public Key erfragen können, weshalb dieser im Name-Server eingetragen werden muß. Als Hostname wird der oben in DKIM-Filter angegebene Selekor (20090917) angegeben, gefolgt von ._domainkey. Letzteres entspricht damit einer Sub-Domain.
 
@@ -399,6 +414,70 @@ host -t txt 20090917._domainkey.mueller-family.de
 host -t txt _adsp._domainkey.mueller-family.de
 _adsp._domainkey.mueller-family.de descriptive text "dkim=all"
 ```
+Jetzt fehlt nur noch ein finaler Test, ob empfangende Systeme die Mail verifizieren können. Dazu kann man eine Email an ```autorespond+dkim@dk.elandsys.com``` schicken und erhält dann eine automatische Antwort-Mail mit dem Verifizierungsstatus:
+```
+This is an automatic response.  Replies to this message will not generate
+an automatic response.
+Do not reply to this message except for reporting a problem.
+
+The results are as follows:
+
+DKIM Signature validation: pass
+DKIM Author Domain Signing Practices: dkim=all
+
+ADSP is not required for DKIM signature validation.
+Information about DKIM is available at http://www.elandsys.com/resources/mail/dkim/opendkim.html
+Information about ADSP is available at http://www.elandsys.com/resources/mail/dkim/opendkim.html
+
+Information about dkim-milter is available at http://www.elandsys.com/resources/sendmail/dkim.html
+
+
+Information about DomainKeys is available at http://www.elandsys.com/resources/sendmail/domainkeys.html
+
+
+Original message:
+Received: from smtprelay04.ispgateway.de (smtprelay04.ispgateway.de [80.67.31.38])
+	by mx.elandsys.com (8.14.5/8.14.5) with ESMTP id u17CpvhV025359
+	(version=TLSv1/SSLv3 cipher=DHE-RSA-AES256-SHA bits=256 verify=NO)
+	for <autorespond+dkim@dk.elandsys.com>; Sun, 7 Feb 2016 04:52:04 -0800 (PST)
+Authentication-Results: mx.elandsys.com; dkim=pass
+	reason="1024-bit key; unprotected key"
+	header.d=mueller-family.de header.i=@mueller-family.de
+	header.b=ls0UFosp; dkim-adsp=pass
+Received: from [185.103.192.200] (helo=server)
+	by smtprelay04.ispgateway.de with esmtpa (Exim 4.84)
+	(envelope-from <axel@mueller-family.de>)
+	id 1aSOof-00044h-6Y
+	for autorespond+dkim@dk.elandsys.com; Sun, 07 Feb 2016 13:51:49 +0100
+Received: from [192.168.69.39] (tpw520 [192.168.69.39])
+	by server (Postfix) with ESMTPSA id C80611416F5
+	for <autorespond+dkim@dk.elandsys.com>; Sun,  7 Feb 2016 13:51:51 +0100 (CET)
+DKIM-Filter: OpenDKIM Filter v2.9.1 server C80611416F5
+DKIM-Signature: v=1; a=rsa-sha256; c=simple/simple; d=mueller-family.de;
+	s=20090917; t=1454849511;
+	bh=pZVAgUGLf9kNJOXwuWJaesXInGSukzQRD9YCUHrLS7k=;
+	h=To:From:Subject:Date:From;
+	b=ls0UFospA9Hs7e/WNTsvyP4lM5KI7uyxBH62tCMAHX3N7HUre2aDi4EsJVKbGRTdl
+	 ZnRpXV5gvVLvUv/KR2sXDvrf2DBsMleJMcO11PO0Emu550BBvJjY5mCDxlGSB4I1fy
+	 6D6Hy0t61X5imk/4aRZ/L0mQPkprYJqIV3LnZ08o=
+To: autorespond+dkim@dk.elandsys.com
+From: Axel Test <axel@mueller-family.de>
+Subject: DKIM test
+Message-ID: <56B73DE7.9000004@mueller-family.de>
+Date: Sun, 7 Feb 2016 13:51:51 +0100
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:38.0) Gecko/20100101
+ Thunderbird/38.5.1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Transfer-Encoding: 7bit
+X-Df-Sender: b3V0Ym91bmRAYXZhbnV4LmRl
+
+DKIM test
+```
+
+
+
+
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM).
 
 ## MiniDLNA
