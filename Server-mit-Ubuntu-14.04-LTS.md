@@ -30,7 +30,8 @@ Danach mit ```kill -s HUP <PID des syslog-ng-Prozesses>``` das erneute Lesen der
 ## Mail
 Die Tool-Kette für eingehende Mails sieht bei mir wie folgt aus:
 ```
-Postfix -> Procmail -> SpamAssassin -> Cyrus-Deliver
+eingehend: Postfix -> Procmail -> SpamAssassin -> Cyrus-Deliver
+ausgehend: Postfix -> DKIM
 ```
 Diese Kette wird jetzt von hinten nach vor aufgebaut:
 
@@ -183,10 +184,104 @@ Möchte man Mail mit bestimmten Absender-Domains blockieren, kann man das in ```
 abc.de REJECT
 ```
 
-
 ### DKIM
+Unter Ubuntu bietet sich dazu das Paket ```opendkim``` an, mit dem ausgehende Mails signiert und eingehende Mails verifiziert werden können:
+```
+sudo apt-get install opendkim
+```
+In ```/etc/opendkim.conf``` muß Interface und Port entsprechend der für DKIM in ```/etc/postfix/master.cf``` eingetragenen Konfiguration gesetzt werden:
+```
+Socket                  inet:8891@127.0.0.1
+```
+Damit sieht ```/etc/opendkim.conf``` wie folgt aus:
+```
+# This is a basic configuration that can easily be adapted to suit a standard
+# installation. For more advanced options, see opendkim.conf(5) and/or
+# /usr/share/doc/opendkim/examples/opendkim.conf.sample.
 
+#UserID                  opendkim
+Socket                  inet:8891@127.0.0.1
+# Log to syslog
+Syslog                  yes
+# Required to use local socket with MTAs that access the socket as a non-
+# privileged user (e.g. Postfix)
+UMask                   002
 
+# Sign for example.com with key in /etc/mail/dkim.key using
+# selector '2007' (e.g. 2007._domainkey.example.com)
+#Domain                 example.com
+Domain                  mueller-family.de,avanux.de,androflight.com
+#KeyFile                /etc/mail/dkim.key
+KeyFile                 /etc/mail/dkim.key
+#Selector               2007
+Selector                20090917
+
+# Commonly-used options; the commented-out versions show the defaults.
+#ADSPAction            continue
+InternalHosts           /etc/mail/dkim.internalhosts
+AutoRestart             yes
+Background              yes
+Canonicalization        simple
+DNSTimeout              5
+Mode                    sv
+SignatureAlgorithm      rsa-sha256
+SubDomains              no
+SoftwareHeader          yes
+
+# Always oversign From (sign using actual From and a null From to prevent
+# malicious signatures header fields (From and/or others) between the signer
+# and the verifier.  From is oversigned by default in the Debian pacakge
+# because it is often the identity key used by reputation systems and thus
+# somewhat security sensitive.
+OversignHeaders         From
+
+# List domains to use for RFC 6541 DKIM Authorized Third-Party Signatures
+# (ATPS) (experimental)
+
+#ATPSDomains            example.com
+```
+Der Parameter
+* Domain listet die Domains, für die Mails signiert werden sollen.
+* KeyFile enthält den Pfad zum Private Key.
+* Selector bestimmt einen Key-Selektor, der in die Signatur eingeht und bei mehreren Keys für eine Domain (z.B. Key-Versionen) den zum Verifizieren zu verwendenden Key bestimmt.
+
+Der Key selbst wird mit ```openssl``` (gleichnamiges Package) erzeugt, wobei erst der Private Key erzeugt wird und daraus der Public Key. Der Private Key wird dann in die in der Datei ```/etc/dkim-filter.conf``` angegebene Datei ```/etc/mail/dkim.key``` kopiert und die Permissions entsprechend gesetzt:
+```
+openssl genrsa -out private.key 1024
+openssl rsa -in private.key -out public.key -pubout -outform PEM
+sudo cp private.key /etc/mail/dkim.key
+sudo chmod 0400 /etc/mail/dkim.key
+sudo chown dkim-filter /etc/mail/dkim.key
+```
+Nachdem dkim-filter gestartet und postfix restartet wurden, müßten alle ausgehenden Mails signiert werden, d.h. im Mail-Header müßten sich folgende Einträge finden:
+```
+X-DKIM: Sendmail DKIM Filter v2.5.4 gate 5549B3E200C
+DKIM-Signature: v=1; a=rsa-sha256; c=simple/simple; d=mueller-family.de;
+	s=20090917; t=1253346100; bh=y/DpxnqZTnuUVW1hegve3TfcFn0OGB6NBZNSjU
+	qpAFk=; h=Message-ID:Date:From:MIME-Version:To:Subject:Content-Type:
+	 Content-Transfer-Encoding; b=VL40Hlq+a2cnkKIzOHZ/NSSvTlsl3MLehezPt
+	D1u4fSEF1KZCEO8SnfQMz1aZ7i1+b0LWRACM8itZIn+HEyRadpVf5YG3TzRaSBg5J7y
+	nHozn2N5VdA7gLVrdp88jAU0koTM2YSgGxVl1T+3oVsUbc8cdoxU5mzUIoOqyplLujI
+	=
+```
+Damit der empfangende Mail-Server die Signatur verifizieren kann, muß er den Public Key erfragen können, weshalb dieser im Name-Server eingetragen werden muß. Als Hostname wird der oben in DKIM-Filter angegebene Selekor (20090917) angegeben, gefolgt von ._domainkey. Letzteres entspricht damit einer Sub-Domain.
+
+Ein weiterer Eintrag sollte die "Signing Practices" zum Ausdruck bringen, z.B. daß davon auszugehen ist, daß Mails von dieser Domain grundsätzlich signiert sind. Auch dieser Eintrag gehört zur Sub-Domain _domainkey, wobei der Hostname fest _adsp heißen muß.
+
+|Hostname                             |Typ|Inhalt|
+|20090917._domainkey.mueller-family.de|TXT|v=DKIM1;k=rsa;p=MIG...QAB|
+|_adsp._domainkey.mueller-family.de   |TXT|dkim=all
+Hinter p= folgt der Public Key, der am besten mit folgedem Befehl fehlerfrei aus der vorhin erzeugten Datei public.key extrahiert wird:
+```
+grep -v -e "^-" public.key | tr -d "n"
+```
+Nachdem die DNS-Einträge erzeugt wurden, kann es einige Zeit dauern, bis die Änderungen sich auswirken. Mit folgenden Befehlen kann überprüft werden, ob die Einträge verfügbar sind (kann für andere Systeme erst mit zeitlichem Versatz so sein). Der Hostname muß dabei wie in den DNS-Einträgen konfiguriert angegeben werden.
+```
+host -t txt 20090917._domainkey.mueller-family.de
+20090917._domainkey.mueller-family.de descriptive text "v=DKIM1;k=rsa;p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzG89Fi3FJhWPxvEr9zOWniVO7Bkn7wx/S/9XuGylODwCaOgVf28/eBVO/+2HX9vwQGMRPa8Q" "a4eRxfRwlx5Faw581XAMtZz+MeOnG1L936TKL16aEJNG+7t6w9A5MLQKBfcZDX9pV31REMGviNSwYKnPT9jaIw6hgOlVg0Fbg1QIDAQAB"
+host -t txt _adsp._domainkey.mueller-family.de
+_adsp._domainkey.mueller-family.de descriptive text "dkim=all"
+```
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM).
 
 ## MiniDLNA
