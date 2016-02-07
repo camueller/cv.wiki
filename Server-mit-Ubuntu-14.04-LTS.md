@@ -83,6 +83,70 @@ In der Vergangenheit habe ich sehr gute Erfahrungen mit [SpamAssassin](http://sp
 ```
 sudo apt-get install spamassassin
 ```
+Nachfolgende Plugins unterstützen SpamAssassin bei der Erkennung von Spam-Mails:
+
+#### Razor
+[Razor](http://razor.sourceforge.net) ist ein Anti-Spam-Netzwerk auf Basis von Prüfsummen, das direkt aus den Ubuntu-Repositories installiert werden kann:
+```
+sudo apt-get install razor
+```
+In ```/etc/spamassassin/local.cf``` muss die Verwendung von Razor noch aktiviert werden:
+```
+#razor
+use_razor2 1
+razor_config /etc/razor/razor-agent.conf
+```
+Hinweise zum Installieren von Razor auf Basis der aktuellen Sourcen finden sich [hier](https://help.atmail.com/hc/en-us/articles/204278300-Improving-spam-detection-using-Razor-for-Spamassassin).
+
+#### Pyzor
+Auch [Pyzor)(https://github.com/SpamExperts/pyzor) ist ein Anti-Spam-Netzwerk auf Basis von Prüfsummen, das direkt aus den Ubuntu-Repositories installiert werden kann:
+```
+sudo apt-get install pyzor
+```
+In ```/etc/spamassassin/local.cf``` muss die Verwendung von Pyzor noch aktiviert werden:
+```
+#pyzor
+use_pyzor 1
+pyzor_path /usr/bin/pyzor
+```
+
+#### DCC
+Im Gegensatz zu den beiden vorgenannten Plugins ist DCC nicht direkt aus den Ubuntu-Repositories installierbar.
+Die manuelle Installation läuft wie folgt ab:
+```
+cd /tmp
+wget http://www.dcc-servers.net/dcc/source/dcc-dccproc.tar.Z 
+tar xzvf dcc-dccproc.tar.Z
+cd dcc-dccproc-*
+./configure
+make
+sudo make install
+sudo chown -R postfix:postfix /var/dcc
+sudo ln -s /var/dcc/libexec/dccifd /usr/local/bin/dccifd
+```
+In ```/etc/spamassassin/local.cf``` muss die Verwendung von DCC noch aktiviert werden:
+```
+#dcc
+use_dcc 1
+dcc_path /usr/local/bin/dccproc
+```
+Ausserdem muss das DCC-Plugin in SpamAssassin noch registriert werden in ```/etc/spamassassin/v310.pre```:
+```
+[...]
+# DCC - perform DCC message checks.
+#
+# DCC is disabled here because it is not open source.  See the DCC
+# license for more details.
+#
+loadplugin Mail::SpamAssassin::Plugin::DCC
+[...]
+```
+
+Abschliessend sollte die SpamAssassin-Konfiguration auf Korrektheit überprüft werden mit:
+```
+spamassassin --lint
+```
+Dabei sollten keine Fehlermeldungen angezeigt werden.
 
 ### ProcMail
 [ProcMail](http://www.procmail.org) ist ein sogenannte Mail Delivery Agent (MDA) und kann direkt aus dem Ubuntu-Repository installiert werden:
