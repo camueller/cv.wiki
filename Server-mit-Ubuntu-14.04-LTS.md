@@ -480,6 +480,39 @@ Feb  7 13:51:51 server opendkim[12690]: C80611416F5: DKIM-Signature field added 
 ```
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM) und unter http://www.cioby.ro/linux/configuring-opendkim-to-sign-postfix-emails.html.
 
+## Fail2Ban
+In ```/var/log/mail.log``` konnte ich erkennen, dass tagelang versucht wurd, meinen Mail-Server zu kompromitieren:
+```
+Feb 10 20:52:28 server postfix/smtpd[18815]: connect from unknown[193.189.117.148]
+Feb 10 20:52:28 server postfix/smtpd[18815]: warning: unknown[193.189.117.148]: SASL LOGIN authentication failed: authentication failure
+Feb 10 20:52:28 server postfix/smtpd[18815]: lost connection after AUTH from unknown[193.189.117.148]
+Feb 10 20:52:28 server postfix/smtpd[18815]: disconnect from unknown[193.189.117.148]
+Feb 10 20:55:48 server postfix/anvil[18816]: statistics: max connection rate 1/60s for (smtp:193.189.117.148) at Feb 10 20:52:28
+Feb 10 20:55:48 server postfix/anvil[18816]: statistics: max connection count 1 for (smtp:193.189.117.148) at Feb 10 20:52:28
+Feb 10 20:55:48 server postfix/anvil[18816]: statistics: max cache size 1 at Feb 10 20:52:28
+Feb 10 20:57:17 server postfix/smtpd[19219]: connect from unknown[193.189.117.148]
+Feb 10 20:57:18 server postfix/smtpd[19219]: warning: unknown[193.189.117.148]: SASL LOGIN authentication failed: authentication failure
+Feb 10 20:57:18 server postfix/smtpd[19219]: lost connection after AUTH from unknown[193.189.117.148]
+Feb 10 20:57:18 server postfix/smtpd[19219]: disconnect from unknown[193.189.117.148]
+Feb 10 21:00:38 server postfix/anvil[19220]: statistics: max connection rate 1/60s for (smtp:193.189.117.148) at Feb 10 20:57:17
+Feb 10 21:00:38 server postfix/anvil[19220]: statistics: max connection count 1 for (smtp:193.189.117.148) at Feb 10 20:57:17
+Feb 10 21:00:38 server postfix/anvil[19220]: statistics: max cache size 1 at Feb 10 20:57:17
+Feb 10 21:02:10 server postfix/smtpd[19232]: connect from unknown[193.189.117.148]
+Feb 10 21:02:10 server postfix/smtpd[19232]: warning: unknown[193.189.117.148]: SASL LOGIN authentication failed: authentication failure
+Feb 10 21:02:10 server postfix/smtpd[19232]: lost connection after AUTH from unknown[193.189.117.148]
+Feb 10 21:02:10 server postfix/smtpd[19232]: disconnect from unknown[193.189.117.148]
+```
+Die Lösung bringt [Fail2Ban](http://www.fail2ban.org), das diverse Logfiles analysiert um wiederholte Login-Versuche zu erkennen und zu unterbinden. Es kann direkt aus den Ubuntu-Repositories installiert werden:
+```
+sudo apt-get install fail2ban
+```
+In ```/etc/fail2ban/jail.conf``` ist die SSH-Überwachung bereits aktiviert und ich musste lediglich die SASL-Überwachung zusätzlich aktivieren. Der Erfolg lies nicht lange auf sich warten:
+```
+2016-02-10 21:09:38,853 fail2ban.jail   : INFO   Jail 'ssh' started
+2016-02-10 21:09:38,859 fail2ban.jail   : INFO   Jail 'sasl' started
+2016-02-10 21:11:54,063 fail2ban.actions: WARNING [sasl] Ban 193.189.117.148
+```
+
 ## Redmine
 Für OpenSource-Projekte bieten die Projekt-Hoster (SourceForge, GoogleCode, ...) Issue-Tracking, Mailinglisten und Wikis an. Auf der Suche nach einer entsprechenden, kostenfreien Lösung bin ich auf ￼Redmine gestoßen. Technisch basiert es auf Ruby on Rails (Ruby = Programmiersprache, Rails = Web-Framework), weshalb für die Installation etwas Einarbeitung erforderlich ist.
 
