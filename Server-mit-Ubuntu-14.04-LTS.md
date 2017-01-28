@@ -83,6 +83,89 @@ In der Vergangenheit habe ich sehr gute Erfahrungen mit [SpamAssassin](http://sp
 ```
 sudo apt-get install spamassassin
 ```
+Wenn man ein Verzeichnis mit Spam-Mails vorhanden ist, kann man Spam-Assassin diese einmalig zum Lernen geben, damit er ähnliche Mails künftig selbst als Spam zu erkennen kann:
+```
+$ /usr/bin/sa-learn --spam /var/spool/cyrus/mail/a/user/xxx/spam --no-sync
+Learned tokens from 12055 message(s) (12055 message(s) examined)
+/usr/bin/sa-learn --sync
+```
+Außerdem sollte er von vorhandenen Nicht-Spam-Mails (alias "ham"-Mails) lernen:
+```
+$ /usr/local/bin/train_salearn_ham.sh > /var/log/ham.log 2>&1
+```
+Das Script ```/usr/local/bin/train_salearn_ham.sh``` durchsucht dabei alle Mail-Unterordner außer Spam/Trash/Papierkorb und lernt diese Mails als Ham-Mails. Das Script sieht wie folgt aus, wobei man für das initiale Lernen die Einschränkung ```-mtime``` entfernen muss:
+```
+#!/bin/bash
+
+FIND=/usr/bin/find
+GREP=/bin/grep
+SALEARN=/usr/bin/sa-learn
+
+BASE="/var/spool/cyrus/mail"
+DAYS=3
+
+echo ""
+echo "Train SpamAssassin (sa-learn) on mail newer then ${DAYS} days."
+echo "Started at: " `date`
+echo ""
+
+DIRS=`${FIND} ${BASE} -mindepth 4 -type d | ${GREP} -v "spam\|Trash\|Papierkorb"`
+
+for DIR in ${DIRS}
+do
+    find $DIR -maxdepth 1 -type f -name '[0-9]*' -mtime -$DAYS -exec ${SALEARN} --no-sync --ham {} \;
+done
+${SALEARN} --sync
+
+echo "Finished at:" `date`
+echo ""
+```
+
+Das Script ```/usr/local/bin/train_salearn_spam.sh``` für das Lernen der neu hinzugekommenen Spam-Mails sieht wie folgt aus:
+```
+#!/bin/bash
+
+FIND=/usr/bin/find
+SALEARN=/usr/bin/sa-learn
+
+BASE="/var/spool/cyrus/mail"
+DAYS=3
+
+echo ""
+echo "Train SpamAssassin (sa-learn) on mail newer then ${DAYS} days."
+echo "Started at: " `date`
+echo ""
+
+DIRS=`${FIND} ${BASE} -type d -name spam`
+
+for DIR in ${DIRS}
+do
+    find $DIR -type f -name '[0-9]*' -mtime -$DAYS -exec ${SALEARN} --spam {} \;
+done
+
+echo "Finished at:" `date`
+echo ""
+```
+Beide Script sollten durch Anlegen der Cron-Datei ```/etc/cron.d/sa-learn``` mit nachfolgendem Inhalt täglich aufgerufen werden:
+```
+0 2 * * * cyrus /usr/local/bin/train_salearn_ham.sh > /var/log/ham.log 2>&1
+0 3 * * * cyrus /usr/local/bin/train_salearn_spam.sh > /var/log/spam.log 2>&1
+```
+
+Den Lern-Status kann man jederzeit wie folgt prüfen:
+```
+$ sa-learn --dump magic
+0.000          0          3          0  non-token data: bayes db version
+0.000          0      12055          0  non-token data: nspam
+0.000          0          0          0  non-token data: nham
+0.000          0     685372          0  non-token data: ntokens
+0.000          0 1061756801          0  non-token data: oldest atime
+0.000          0 1485577662          0  non-token data: newest atime
+0.000          0 1485594258          0  non-token data: last journal sync atime
+0.000          0 1485594764          0  non-token data: last expiry atime
+0.000          0          0          0  non-token data: last expire atime delta
+0.000          0          0          0  non-token data: last expire reduction count
+```
 Nachfolgende Plugins unterstützen SpamAssassin bei der Erkennung von Spam-Mails:
 
 #### Razor
