@@ -93,7 +93,7 @@ Außerdem sollte er von vorhandenen Nicht-Spam-Mails (alias "ham"-Mails) lernen:
 ```
 $ /usr/local/bin/train_salearn_ham.sh > /var/log/ham.log 2>&1
 ```
-Das Script ```/usr/local/bin/train_salearn_ham.sh``` durchsucht dabei alle Mail-Unterordner außer Spam/Trash/Papierkorb und lernt diese Mails als Ham-Mails. Das Script sieht wie folgt aus, wobei man für das initiale Lernen die Einschränkung ```-mtime``` entfernen muss:
+Das Script ```/usr/local/bin/train_salearn_ham.sh``` durchsucht dabei alle Mail-Unterordner außer Spam/Trash/Papierkorb und lernt diese Mails als Ham-Mails. Das Script sieht wie folgt aus, wobei man für das initiale Lernen die auskommentierte Zeile einkommentieren und die einkommentierte Zeile auskommentieren muss:
 ```
 #!/bin/bash
 
@@ -113,7 +113,13 @@ DIRS=`${FIND} ${BASE} -mindepth 4 -type d | ${GREP} -v "spam\|Trash\|Papierkorb"
 
 for DIR in ${DIRS}
 do
-    find $DIR -maxdepth 1 -type f -name '[0-9]*' -mtime -$DAYS -exec ${SALEARN} --no-sync --ham {} \;
+  # only one line in this loop should be uncommented!
+
+  # uncomment to scan all files in DIRS 
+  # ${SALEARN} --no-sync --ham $DIR
+
+  find $DIR -maxdepth 1 -type f -name '[0-9]*' -mtime -$DAYS -exec ${SALEARN} --no-sync --ham {} \;
+
 done
 ${SALEARN} --sync
 
@@ -156,13 +162,13 @@ Den Lern-Status kann man jederzeit wie folgt prüfen:
 ```
 $ sa-learn --dump magic
 0.000          0          3          0  non-token data: bayes db version
-0.000          0      12055          0  non-token data: nspam
-0.000          0          0          0  non-token data: nham
-0.000          0     685372          0  non-token data: ntokens
-0.000          0 1061756801          0  non-token data: oldest atime
-0.000          0 1485577662          0  non-token data: newest atime
-0.000          0 1485594258          0  non-token data: last journal sync atime
-0.000          0 1485594764          0  non-token data: last expiry atime
+0.000          0      12044          0  non-token data: nspam
+0.000          0      19463          0  non-token data: nham
+0.000          0    1700039          0  non-token data: ntokens
+0.000          0  949336973          0  non-token data: oldest atime
+0.000          0 1485625031          0  non-token data: newest atime
+0.000          0 1485626399          0  non-token data: last journal sync atime
+0.000          0 1485620566          0  non-token data: last expiry atime
 0.000          0          0          0  non-token data: last expire atime delta
 0.000          0          0          0  non-token data: last expire reduction count
 ```
