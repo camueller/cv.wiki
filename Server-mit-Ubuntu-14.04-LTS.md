@@ -488,10 +488,11 @@ DKIM-Signature: v=1; a=rsa-sha256; c=simple/simple; d=mueller-family.de;
 Damit der empfangende Mail-Server die Signatur verifizieren kann, muß er den Public Key erfragen können, weshalb dieser im Name-Server eingetragen werden muß. Als Hostname wird der oben in DKIM-Filter angegebene Selekor (20090917) angegeben, gefolgt von ._domainkey. Letzteres entspricht damit einer Sub-Domain.
 
 Ein weiterer Eintrag sollte die "Signing Practices" zum Ausdruck bringen, z.B. daß davon auszugehen ist, daß Mails von dieser Domain grundsätzlich signiert sind. Auch dieser Eintrag gehört zur Sub-Domain _domainkey, wobei der Hostname fest _adsp heißen muß.
-
+```
 |Hostname                             |Typ|Inhalt|
 |20090917._domainkey.mueller-family.de|TXT|v=DKIM1;k=rsa;p=MIG...QAB|
 |_adsp._domainkey.mueller-family.de   |TXT|dkim=all
+```
 Hinter p= folgt der Public Key, der am besten mit folgedem Befehl fehlerfrei aus der vorhin erzeugten Datei public.key extrahiert wird:
 ```
 grep -v -e "^-" public.key | tr -d "n"
