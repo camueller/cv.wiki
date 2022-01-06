@@ -203,3 +203,19 @@ In ```/var/log/mail.log``` werden die Aktivitäten von ```opendkim``` protokolli
 Feb  7 13:51:51 server opendkim[12690]: C80611416F5: DKIM-Signature field added (s=20090917, d=mueller-family.de)
 ```
 Ansonsten gibt es auch eine ausführliche Beschreibung von [OpenDKIM mit Postfix](https://help.ubuntu.com/community/Postfix/DKIM) und unter http://www.cioby.ro/linux/configuring-opendkim-to-sign-postfix-emails.html.
+
+### DMARC
+Um zu verhindern, dass die Email-Adressen der eigenen Domains für SPAM missbraucht werden, kann zusätzlich zu DKIM auch DMARC verwendet werden.
+
+Zur Erzeugung eines gültigen `DMARC`-Records kann man den [DMARC Record Generator](https://easydmarc.com/tools/dmarc-record-generator) verwenden. Folgenden Record habe ich damit erzeugt:
+```
+v=DMARC1;p=reject;sp=none;pct=100;rua=mailto:info@mueller-family.de;ri=86400
+```
+
+Wie auch bei DKIM wird dieser Record im DNS hinterlegt:
+```
+|Hostname                   |Typ|Inhalt|
+|_dmarc.mueller-family.de   |TXT|v=DMARC1;p=reject;sp=none;pct=100;rua=mailto:info@mueller-family.de;ri=86400
+```
+
+Es kann einige Zeit dauern, bis der Eintrag auf allen DNS dieser Welt angekommen ist, aber danach kann man das [http://mxtoolbox.com/DMARC.aspx](http://mxtoolbox.com/DMARC.aspx) verwenden, um die Gültigkeit des DMARC-Eintrages zu prüfen.
