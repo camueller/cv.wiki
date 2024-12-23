@@ -11,5 +11,6 @@ IPv6 on   version=3
 
 Zum Umstellen auf IP v4 muss man zunächst die alte Datei `/var/dcc/map` löschen und dann neu erstellen wie folgt:
 ```
+rm /var/dcc/map
 sudo /usr/local/bin/cdcc "new map; load /var/dcc/map.txt; IPv6 off"
 ```
