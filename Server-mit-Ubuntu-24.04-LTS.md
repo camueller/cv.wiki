@@ -14,3 +14,13 @@ Zum Umstellen auf IP v4 muss man zunächst die alte Datei `/var/dcc/map` lösche
 rm /var/dcc/map
 sudo /usr/local/bin/cdcc "new map; load /var/dcc/map.txt; IPv6 off"
 ```
+
+### SpamAssassin
+Wenn man die Datenbank löschen und Spam-Mails neu lernen möchte, kann man das wie folgt tun (als der User, unter dem später Spam-Assassin läuft):
+```
+sa-learn --clear
+sa-learn --spam /var/spool/cyrus/mail/.../spam --no-sync --progress
+sa-learn --sync
+```
+
+
