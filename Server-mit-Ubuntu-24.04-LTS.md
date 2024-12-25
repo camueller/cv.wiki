@@ -19,7 +19,7 @@ sudo /usr/local/bin/cdcc "new map; load /var/dcc/map.txt; IPv6 off"
 Wenn man die Datenbank löschen und Spam-Mails neu lernen möchte, kann man das wie folgt tun (als der User, unter dem später Spam-Assassin läuft):
 ```
 sa-learn --clear
-sa-learn --spam /var/spool/cyrus/mail/.../spam --no-sync --progress
+sa-learn --spam /var/spool/cyrus/mail/a/user/*/spam --no-sync --progress
 sa-learn --sync
 ```
 
