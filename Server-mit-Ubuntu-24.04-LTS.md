@@ -23,4 +23,23 @@ sa-learn --spam /var/spool/cyrus/mail/a/user/*/spam --no-sync --progress
 sa-learn --sync
 ```
 
+Der Cron-Job lernt täglich die manuell in den `spam`-Ordner verschobenen Mails.
+```
+/usr/local/bin/train_salearn_spam.sh
 
+Train SpamAssassin (sa-learn) on mail newer then 1 days.
+Started at:  Do 26. Dez 06:58:22 CET 2024
+
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 1 message(s) (1 message(s) examined)
+Learned tokens from 1 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 1 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 0 message(s) (1 message(s) examined)
+Learned tokens from 1 message(s) (1 message(s) examined)
+Finished at: Do 26. Dez 07:00:22 CET 2024
+```
